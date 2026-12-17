@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Portal — Smart Mess Management System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="app-sidebar" class="app-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🍽️</div>
+        <div>
+          <span class="brand-name">SMART MESS</span>
+          <span class="brand-sub">Customer Dining Portal</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-label">Main Menu</div>
+        <a href="#dashboard" class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Dashboard</span>
+        </a>
+        <a href="#membership" class="nav-item" data-view="membership">
+          <span class="nav-icon">💳</span>
+          <span class="nav-text">Membership</span>
+        </a>
+        <a href="#guest-meal" class="nav-item" data-view="guest-meal">
+          <span class="nav-icon">🍲</span>
+          <span class="nav-text">Guest Meal</span>
+        </a>
+        <a href="#today-menu" class="nav-item" data-view="today-menu">
+          <span class="nav-icon">📋</span>
+          <span class="nav-text">Today's Menu</span>
+        </a>
+        <a href="#meal-poll" class="nav-item" data-view="meal-poll">
+          <span class="nav-icon">🗳️</span>
+          <span class="nav-text">Meal Poll</span>
+        </a>
+
+        <div class="nav-label">Gate Admission</div>
+        <a href="#my-qr" class="nav-item" data-view="my-qr">
+          <span class="nav-icon">📱</span>
+          <span class="nav-text">My Entry QR</span>
+        </a>
+        <a href="#history" class="nav-item" data-view="history">
+          <span class="nav-icon">📜</span>
+          <span class="nav-text">My History</span>
+        </a>
+
+        <div class="nav-label">Account</div>
+        <a href="#logout" class="nav-item" data-view="logout" style="color:#ef4444;">
+          <span class="nav-icon">🚪</span>
+          <span class="nav-text">Logout</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-snippet">
+          <div id="nav-user-avatar" class="user-avatar">C</div>
+          <div class="user-meta">
+            <span id="nav-user-name" class="name">{{ user.name if user else 'Customer' }}</span>
+            <span class="role-pill">Member</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN APP AREA -->
+    <main class="app-main">
+      <!-- TOP HEADER -->
+      <header class="app-header">
+        <div class="header-left">
+          <button id="mobile-menu-toggle" class="mobile-menu-btn">☰</button>
+          <h1 id="header-view-title" class="header-title">Dashboard</h1>
+        </div>
+
+        <div class="header-right">
+          <div class="header-badge">
+            <span>📅</span>
+            <span id="header-today-date">{{ user.room_number if user.room_number else 'Mess Dining' }}</span>
+          </div>
+
+          <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Light/Dark Theme">🌙</button>
+
+          <button class="notif-bell-btn" onclick="Modal.open('notifications-modal'); markNotificationsRead();" title="Notifications">
+            🔔
+            <span id="notif-unread-count" class="notif-badge" style="display:none;">0</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE VIEWS -->
+      <div class="page-content">
+
+        <!-- 1. VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view-section active">
+          <!-- QR Eligibility Quick Banner -->
+          <div id="dash-qr-banner" class="card stat-green" style="margin-bottom:20px;">
+            <div>
+              <h3>Loading your daily pass...</h3>
+            </div>
+          </div>
+
+          <!-- Top Stats Grid -->
+          <div class="stats-grid">
+            <div class="stat-card stat-blue">
+              <div class="stat-icon">💳</div>
+              <div class="stat-info">
+                <div id="dash-mem-plan" class="stat-val" style="font-size:18px;">Checking...</div>
+                <div id="dash-mem-expiry" class="stat-label">Valid till: -</div>
+                <div id="dash-mem-status" style="margin-top:6px;">-</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-orange">
+              <div class="stat-icon">⏳</div>
+              <div class="stat-info">
+                <div id="dash-mem-days" class="stat-val">0 Days</div>
+                <div class="stat-label">Remaining Duration</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-green">
+              <div class="stat-icon">☀️</div>
+              <div class="stat-info">
+                <div id="dash-lunch-status" class="stat-val" style="font-size:16px;">-</div>
+                <div class="stat-label">Today's Lunch Session</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-blue">
+              <div class="stat-icon">🌙</div>
+              <div class="stat-info">
+                <div id="dash-dinner-status" class="stat-val" style="font-size:16px;">-</div>
+                <div class="stat-label">Today's Dinner Session</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Split: Menu Preview & Active Poll -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:24px; margin-bottom:24px;">
+            <div class="card">
+              <div class="card-header">
+                <h3>Today's Published Menu</h3>
+                <button class="btn btn-outline btn-sm" onclick="navigateToSection('today-menu'); loadTodayMenu();">Full Menu</button>
+              </div>
+              <div id="dash-menu-snapshot">Loading menu...</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Weekly Meal Poll</h3>
+                <button class="btn btn-outline btn-sm" onclick="navigateToSection('meal-poll'); loadActivePolls();">All Polls</button>
+              </div>
+              <div id="dash-poll-snapshot">Loading poll...</div>
+            </div>
+          </div>
+
+          <!-- Personal Analytics Section -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:24px; margin-bottom:24px;">
+            <div class="card">
+              <div class="card-header">
+                <h3>My Dining Trends (Past 14 Days)</h3>
+              </div>
+              <div style="height:250px; position:relative;">
+                <canvas id="customer-attendance-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>My Payment & Verification Summary</h3>
+              </div>
+              <div style="height:250px; position:relative;">
+                <canvas id="customer-payments-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Attendance History Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Meal Attendance</h3>
+              <button class="btn btn-outline btn-sm" onclick="navigateToSection('history');">View All</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Session</th>
+                    <th>Check-in</th>
+                    <th>Check-out</th>
+                    <th>Duration</th>
+                    <th>Type</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-recent-attendance-tbody">
+                  <tr><td colspan="6" style="text-align:center; padding:20px; color:#94a3b8;">Loading attendance...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. VIEW: MEMBERSHIP -->
+        <section id="view-membership" class="view-section">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+              <div>
+                <h2>Select Mess Membership Plan</h2>
+                <p style="color:#64748b; font-size:14px; margin-top:4px;">
+                  Enjoy healthy, hygienic, freshly prepared lunch and dinner every day. Choose a duration that fits your schedule.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div id="plans-container" class="plans-grid">
+            <!-- Dynamically populated via loadMembershipPlans() -->
+          </div>
+        </section>
+
+        <!-- 3. VIEW: GUEST MEAL -->
+        <section id="view-guest-meal" class="view-section">
+          <div style="max-width:680px; margin:0 auto;">
+            <div class="card">
+              <div class="card-header">
+                <h2>Book Individual Guest Meal</h2>
+              </div>
+              <p style="color:#64748b; font-size:14px; margin-bottom:20px;">
+                Visiting the mess or don't have an active monthly membership? You can purchase single meal passes for Lunch or Dinner at ₹80 each.
+              </p>
+
+              <form onsubmit="submitGuestMealBooking(event)">
+                <div class="form-group">
+                  <label for="guest-meal-session">Meal Session</label>
+                  <select id="guest-meal-session" class="form-control no-icon" onchange="updateGuestMealPrice()">
+                    <option value="lunch">Lunch Service (11:30 AM - 3:30 PM) — ₹80</option>
+                    <option value="dinner">Dinner Service (7:00 PM - 10:30 PM) — ₹80</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="guest-booking-date">Date of Meal</label>
+                  <input type="date" id="guest-booking-date" class="form-control no-icon" required>
+                </div>
+
+                <!-- UPI Scan & Pay Section with Uploaded QR Image -->
+                <div style="background:#f8fafc; border:2px dashed var(--primary); border-radius:12px; padding:20px; margin:20px 0; text-align:center;">
+                  <h3 style="color:var(--primary); font-size:18px; margin-bottom:6px;">Scan to Pay</h3>
+                  <p style="font-size:13px; color:#64748b; margin-bottom:12px;">Scan the PhonePe UPI QR code below using any UPI app (PhonePe, GPay, Paytm, BHIM).</p>
+
+                  <div style="display:inline-block; background:#ffffff; padding:12px; border-radius:12px; box-shadow:0 4px 14px rgba(0,0,0,0.08); border:1px solid var(--border-color);">
+                    <img src="/static/images/upi_qr_code.png" alt="Scan to Pay UPI QR Code" style="max-width:230px; width:100%; height:auto; display:block; border-radius:8px;">
+                  </div>
+
+                  <div style="margin-top:14px; display:flex; justify-content:center; align-items:center; gap:8px;">
+                    <span style="font-size:15px; font-weight:600; color:#334155;">Authoritative Locked Amount:</span>
+                    <span id="guest-meal-price-display" style="color:var(--primary); font-size:24px; font-weight:800;">₹80.00</span>
+                  </div>
+                  <div style="font-size:12px; color:#64748b; margin-top:4px;">(Amount is authoritative and locked by mess management)</div>
+                </div>
+
+                <input type="hidden" name="guest-pay-method" value="UPI">
+
+                <div class="form-group">
+                  <label for="guest-txn-ref">Transaction Reference / UTR Number (Mandatory) *</label>
+                  <input type="text" id="guest-txn-ref" class="form-control no-icon" placeholder="Enter 12-digit UPI UTR / Reference ID" required pattern="[A-Za-z0-9\-\/]{6,30}">
+                  <small style="color:#64748b; font-size:12px; display:block; margin-top:4px;">
+                    🔒 Security: Payment will be created with status <strong>Pending Verification</strong>. Your admission QR pass will unlock once approved by mess admin.
+                  </small>
+                </div>
+
+                <button type="submit" id="guest-book-btn" class="btn btn-primary btn-block btn-lg" style="margin-top:20px;">
+                  Submit Payment & Book Guest Meal
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. VIEW: TODAY'S MENU -->
+        <section id="view-today-menu" class="view-section">
+          <div class="card" style="margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+              <div>
+                <h2>Daily Dining Menu</h2>
+                <p style="color:#64748b; font-size:13px;">Official chef curated menu for hostel and mess members.</p>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <label for="menu-view-date" style="font-size:13px; font-weight:600;">Date:</label>
+                <input type="date" id="menu-view-date" class="form-control no-icon" onchange="loadTodayMenu()" style="width:auto; padding:6px 12px;">
+              </div>
+            </div>
+          </div>
+
+          <div id="customer-menu-container">
+            <!-- Populated via loadTodayMenu() -->
+          </div>
+        </section>
+
+        <!-- 5. VIEW: MEAL POLL -->
+        <section id="view-meal-poll" class="view-section">
+          <div class="card" style="margin-bottom:20px;">
+            <h2>Mess Meal Preference Polls</h2>
+            <p style="color:#64748b; font-size:13px;">
+              Vote for your weekend dishes, special menus, and fasting preferences. Admin finalizes the menu according to majority student votes.
+            </p>
+          </div>
+
+          <div id="customer-polls-container">
+            <!-- Populated via loadActivePolls() -->
+          </div>
+        </section>
+
+        <!-- 6. VIEW: MY ENTRY QR -->
+        <section id="view-my-qr" class="view-section">
+          <div style="max-width:480px; margin:0 auto 20px;">
+            <div style="display:flex; justify-content:center; gap:12px; margin-bottom:16px;">
+              <select id="qr-session-select" class="form-control no-icon" style="max-width:240px;" onchange="loadMyEntryQR()">
+                <option value="">Current Active Session</option>
+                <option value="lunch">Lunch Session Pass</option>
+                <option value="dinner">Dinner Session Pass</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="my-qr-display-container">
+            <!-- Populated via loadMyEntryQR() -->
+          </div>
+        </section>
+
+        <!-- 7. VIEW: MY HISTORY -->
+        <section id="view-history" class="view-section">
+          <div class="card">
+            <div class="card-header">
+              <h2>My Attendance History</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Session</th>
+                    <th>Check-in Time</th>
+                    <th>Check-out Time</th>
+                    <th>Duration</th>
+                    <th>Pass Type</th>
+                  </tr>
+                </thead>
+                <tbody id="history-attendance-tbody">
+                  <tr><td colspan="6" style="text-align:center; padding:20px;">Loading records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>My Membership History</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Plan Name</th>
+                    <th>Amount</th>
+                    <th>Validity Period</th>
+                    <th>Status</th>
+                    <th>Payment</th>
+                  </tr>
+                </thead>
+                <tbody id="history-memberships-tbody">
+                  <tr><td colspan="5" style="text-align:center; padding:20px;">Loading records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Guest Meal Bookings</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Session</th>
+                    <th>Amount</th>
+                    <th>Payment Status</th>
+                    <th>Booked At</th>
+                  </tr>
+                </thead>
+                <tbody id="history-guest-tbody">
+                  <tr><td colspan="5" style="text-align:center; padding:20px;">Loading records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Payment Transactions</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Payment Code</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Reference</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="history-payments-tbody">
+                  <tr><td colspan="6" style="text-align:center; padding:20px;">Loading records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: PLAN PURCHASE & PAYMENT -->
+  <div id="plan-purchase-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Confirm Membership Purchase</h3>
+        <button class="modal-close-btn" onclick="Modal.close('plan-purchase-modal')">×</button>
+      </div>
+        <!-- Locked Plan Details & Scan to Pay -->
+        <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:10px; padding:16px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <strong id="modal-plan-name" style="font-size:16px; color:var(--text-main);">Plan Name</strong>
+              <div style="font-size:12px; color:#64748b;">Daily Lunch & Dinner Meal Pass</div>
+            </div>
+            <div style="text-align:right;">
+              <div id="modal-plan-price" style="font-size:24px; font-weight:800; color:var(--primary);">₹0.00</div>
+              <div style="font-size:11px; color:#64748b;">Locked by Admin</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scan to Pay UPI Container -->
+        <div style="background:#ffffff; border:2px dashed var(--primary); border-radius:12px; padding:16px; margin-bottom:16px; text-align:center;">
+          <h4 style="color:var(--primary); font-size:16px; margin-bottom:4px;">Scan to Pay</h4>
+          <p style="font-size:12px; color:#64748b; margin-bottom:10px;">Scan using PhonePe, Google Pay, Paytm, or any UPI app</p>
+
+          <div style="display:inline-block; background:#ffffff; padding:10px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.06); border:1px solid var(--border-color);">
+            <img src="/static/images/upi_qr_code.png" alt="Scan to Pay PhonePe UPI QR" style="max-width:210px; width:100%; height:auto; display:block; border-radius:6px;">
+          </div>
+          <div style="font-size:12px; font-weight:600; color:#475569; margin-top:10px;">PhonePe Merchant UPI</div>
+        </div>
+
+        <input type="hidden" name="plan-pay-method" value="UPI">
+
+        <div class="form-group">
+          <label for="plan-txn-ref">Transaction Reference / UTR Number (Mandatory) *</label>
+          <input type="text" id="plan-txn-ref" class="form-control no-icon" placeholder="Enter 12-digit UPI UTR number" required pattern="[A-Za-z0-9\-\/]{6,30}">
+          <small style="color:#64748b; font-size:12px; display:block; margin-top:4px;">
+            🔒 Security Notice: Membership activates once verified by mess admin. Your daily entry QR pass unlocks immediately upon approval.
+          </small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="Modal.close('plan-purchase-modal')">Cancel</button>
+        <button id="modal-plan-submit-btn" class="btn btn-primary" onclick="submitPlanPurchase()">Submit Payment for Verification</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOTIFICATIONS -->
+  <div id="notifications-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Notifications & Alerts</h3>
+        <button class="modal-close-btn" onclick="Modal.close('notifications-modal')">×</button>
+      </div>
+      <div id="notifications-list" class="modal-body" style="padding:0;">
+        <p style="text-align:center; padding:20px; color:#94a3b8;">Loading notifications...</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" onclick="Modal.close('notifications-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/customer.js"></script>
+</body>
+</html>

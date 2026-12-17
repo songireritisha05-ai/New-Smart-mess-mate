@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portal — Smart Mess Management System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/scanner.css">
+  <!-- html5-qrcode library for camera QR scanning -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Chart.js for Admin Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <!-- ADMIN SIDEBAR -->
+    <aside id="app-sidebar" class="app-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <span class="brand-name">SMART MESS</span>
+          <span class="brand-sub">Administration Console</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-label">Management</div>
+        <a href="#dashboard" class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Dashboard</span>
+        </a>
+        <a href="#pending-payments" class="nav-item" data-view="pending-payments">
+          <span class="nav-icon">⏳</span>
+          <span class="nav-text">Verify Payments</span>
+          <span id="pending-nav-badge" class="badge badge-warning" style="margin-left:auto; font-size:11px; padding:2px 7px; display:none;">0</span>
+        </a>
+        <a href="#customers" class="nav-item" data-view="customers">
+          <span class="nav-icon">👥</span>
+          <span class="nav-text">Customer Management</span>
+        </a>
+        <a href="#memberships" class="nav-item" data-view="memberships">
+          <span class="nav-icon">💳</span>
+          <span class="nav-text">Membership Management</span>
+        </a>
+        <a href="#guest-meals" class="nav-item" data-view="guest-meals">
+          <span class="nav-icon">🍲</span>
+          <span class="nav-text">Guest Meal Management</span>
+        </a>
+
+        <div class="nav-label">Operations</div>
+        <a href="#menu-mgmt" class="nav-item" data-view="menu-mgmt">
+          <span class="nav-icon">📋</span>
+          <span class="nav-text">Today's Menu Management</span>
+        </a>
+        <a href="#poll-mgmt" class="nav-item" data-view="poll-mgmt">
+          <span class="nav-icon">🗳️</span>
+          <span class="nav-text">Meal Poll Management</span>
+        </a>
+        <a href="#scanner" class="nav-item" data-view="scanner">
+          <span class="nav-icon">📷</span>
+          <span class="nav-text">QR Scanner</span>
+        </a>
+        <a href="#attendance" class="nav-item" data-view="attendance">
+          <span class="nav-icon">✅</span>
+          <span class="nav-text">Attendance Management</span>
+        </a>
+
+        <div class="nav-label">Analytics & Exit</div>
+        <a href="#reports" class="nav-item" data-view="reports">
+          <span class="nav-icon">📈</span>
+          <span class="nav-text">Payment and Income Reports</span>
+        </a>
+        <a href="#logout" class="nav-item" data-view="logout" style="color:#ef4444;">
+          <span class="nav-icon">🚪</span>
+          <span class="nav-text">Logout</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-snippet">
+          <div class="user-avatar" style="background:#059669;">A</div>
+          <div class="user-meta">
+            <span class="name">{{ user.name if user else 'Administrator' }}</span>
+            <span class="role-pill">Super Admin</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN APP AREA -->
+    <main class="app-main">
+      <!-- TOP HEADER -->
+      <header class="app-header">
+        <div class="header-left">
+          <button id="mobile-menu-toggle" class="mobile-menu-btn">☰</button>
+          <h1 id="header-view-title" class="header-title">Admin Dashboard</h1>
+        </div>
+
+        <div class="header-right">
+          <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Light/Dark Theme">🌙</button>
+          <button class="btn btn-outline btn-sm" onclick="navigateToSection('scanner'); window.startCameraScanner();">
+            📷 Open Scanner
+          </button>
+          <div class="header-badge">
+            <span>🛡️</span>
+            <span>Admin Active</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- PAGE CONTENT VIEWS -->
+      <div class="page-content">
+
+        <!-- 1. VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view-section active">
+          <!-- Stat Grid -->
+          <div class="stats-grid">
+            <div class="stat-card stat-blue">
+              <div class="stat-icon">👥</div>
+              <div class="stat-info">
+                <div id="stat-total-customers" class="stat-val">0</div>
+                <div class="stat-label">Total Customers</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-green">
+              <div class="stat-icon">💳</div>
+              <div class="stat-info">
+                <div id="stat-active-members" class="stat-val">0</div>
+                <div class="stat-label">Active Members</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-orange">
+              <div class="stat-icon">⏳</div>
+              <div class="stat-info">
+                <div id="stat-pending-approvals" class="stat-val">0</div>
+                <div class="stat-label">Pending Approvals</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-green">
+              <div class="stat-icon">☀️</div>
+              <div class="stat-info">
+                <div id="stat-today-lunch" class="stat-val">0</div>
+                <div class="stat-label">Today Lunch Check-ins</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-blue">
+              <div class="stat-icon">🌙</div>
+              <div class="stat-info">
+                <div id="stat-today-dinner" class="stat-val">0</div>
+                <div class="stat-label">Today Dinner Check-ins</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-orange">
+              <div class="stat-icon">🍽️</div>
+              <div class="stat-info">
+                <div id="stat-currently-inside" class="stat-val">0</div>
+                <div class="stat-label">Currently Inside Mess</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-green">
+              <div class="stat-icon">💵</div>
+              <div class="stat-info">
+                <div id="stat-today-income" class="stat-val">₹0</div>
+                <div class="stat-label">Today's Verified Income</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-blue">
+              <div class="stat-icon">💰</div>
+              <div class="stat-info">
+                <div id="stat-month-income" class="stat-val">₹0</div>
+                <div class="stat-label">Monthly Verified Income</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pending Verifications Alert Banner -->
+          <div id="dash-pending-alert" class="card stat-orange" style="display:none; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div>
+                <h3 style="color:#92400e; margin-bottom:2px;">⏳ <span id="dash-pending-count-text">0 Pending Payment Verifications</span></h3>
+                <p style="color:#b45309; font-size:13px; margin:0;">Customers have submitted UPI payments with UTR reference numbers waiting for your approval.</p>
+              </div>
+              <button class="btn btn-warning" onclick="navigateToSection('pending-payments'); loadAdminPendingPayments();">Review & Approve Payments</button>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="card" style="margin-bottom:24px;">
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="openRecordOfflineMembershipModal()">+ Record Offline Membership</button>
+              <button class="btn btn-outline" onclick="Modal.open('record-guest-modal')">+ Record Offline Guest Meal</button>
+              <button class="btn btn-outline" onclick="Modal.open('add-customer-modal')">+ Add Offline Customer</button>
+              <button class="btn btn-outline" onclick="Modal.open('config-price-modal')">⚙ Configure Monthly Plan Price</button>
+            </div>
+          </div>
+
+          <!-- Admin Analytics Charts Grid -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:24px; margin-bottom:24px;">
+            <div class="card">
+              <div class="card-header">
+                <h3>Attendance Trends (Past 14 Days)</h3>
+                <span style="font-size:12px; color:#64748b;">Lunch vs Dinner</span>
+              </div>
+              <div style="height:260px; position:relative;">
+                <canvas id="admin-attendance-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Verified Income (Past 14 Days)</h3>
+                <span style="font-size:12px; color:#64748b;">Membership vs Guest</span>
+              </div>
+              <div style="height:260px; position:relative;">
+                <canvas id="admin-income-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Membership Status Distribution</h3>
+              </div>
+              <div style="height:240px; position:relative;">
+                <canvas id="admin-memberships-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Guest Meal Booking Demand</h3>
+              </div>
+              <div style="height:240px; position:relative;">
+                <canvas id="admin-guest-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Scanner Activity Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Today's Real-time Entry & Exit Activity</h3>
+              <button class="btn btn-outline btn-sm" onclick="navigateToSection('attendance');">All Attendance Records</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Customer Name</th>
+                    <th>Mobile</th>
+                    <th>Session</th>
+                    <th>Check-in</th>
+                    <th>Check-out</th>
+                    <th>Duration</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-recent-scans-tbody">
+                  <tr><td colspan="7" style="text-align:center; padding:20px; color:#94a3b8;">Loading scanner records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: PENDING PAYMENT VERIFICATIONS -->
+        <section id="view-pending-payments" class="view-section">
+          <div class="card" style="margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+              <div>
+                <h2>Pending Payment Verifications</h2>
+                <p style="color:#64748b; font-size:13px; margin-top:4px;">
+                  Review customer UPI payments. Verify against your PhonePe merchant account before approving admission passes.
+                </p>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="loadAdminPendingPayments()">🔄 Refresh Pending List</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Customer Details</th>
+                    <th>Service / Plan</th>
+                    <th>Locked Amount</th>
+                    <th>Method</th>
+                    <th>UTR / Reference</th>
+                    <th>Submitted (IST)</th>
+                    <th>Verification Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-pending-payments-tbody">
+                  <tr><td colspan="7" style="text-align:center; padding:24px; color:#94a3b8;">Loading pending payments...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. VIEW: CUSTOMER MANAGEMENT -->
+        <section id="view-customers" class="view-section">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:16px;">
+              <h2>Customer Management</h2>
+              <button class="btn btn-primary btn-sm" onclick="Modal.open('add-customer-modal')">+ Add Offline Customer</button>
+            </div>
+
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <input type="text" id="cust-search-input" class="form-control no-icon" placeholder="Search by name, mobile, email..." oninput="loadAdminCustomers()" style="max-width:300px;">
+              <select id="cust-status-filter" class="form-control no-icon" onchange="loadAdminCustomers()" style="max-width:200px;">
+                <option value="all">All Statuses</option>
+                <option value="active">Active Members</option>
+                <option value="pending">Pending Approval</option>
+                <option value="expired">Expired Memberships</option>
+                <option value="inactive">Deactivated Accounts</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Customer Details</th>
+                    <th>Mobile</th>
+                    <th>Room</th>
+                    <th>Membership Plan</th>
+                    <th>Validity Period</th>
+                    <th>Account Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-customers-tbody">
+                  <tr><td colspan="7" style="text-align:center; padding:20px;">Loading customer records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. VIEW: MEMBERSHIP MANAGEMENT -->
+        <section id="view-memberships" class="view-section">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:16px;">
+              <h2>Membership Requests & Approvals</h2>
+              <div style="display:flex; gap:10px;">
+                <button class="btn btn-primary btn-sm" onclick="openRecordOfflineMembershipModal()">+ Record Offline Membership</button>
+                <button class="btn btn-outline btn-sm" onclick="Modal.open('config-price-modal')">⚙ Configure Pricing</button>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px;">
+              <select id="mem-status-filter" class="form-control no-icon" onchange="loadAdminMemberships()" style="max-width:220px;">
+                <option value="all">All Memberships</option>
+                <option value="pending">Pending Approval</option>
+                <option value="active">Active Memberships</option>
+                <option value="rejected">Rejected Requests</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Plan</th>
+                    <th>Price</th>
+                    <th>Duration</th>
+                    <th>Approval Status</th>
+                    <th>Payment</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-memberships-tbody">
+                  <tr><td colspan="7" style="text-align:center; padding:20px;">Loading memberships...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. VIEW: GUEST MEAL MANAGEMENT -->
+        <section id="view-guest-meals" class="view-section">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+              <h2>Guest Meal Bookings</h2>
+              <button class="btn btn-primary btn-sm" onclick="Modal.open('record-guest-modal')">+ Record Offline Guest Meal</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Guest Name</th>
+                    <th>Mobile</th>
+                    <th>Meal Date</th>
+                    <th>Session</th>
+                    <th>Price</th>
+                    <th>Payment Status</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-guest-bookings-tbody">
+                  <tr><td colspan="6" style="text-align:center; padding:20px;">Loading guest bookings...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. VIEW: MENU MANAGEMENT -->
+        <section id="view-menu-mgmt" class="view-section">
+          <div style="max-width:800px; margin:0 auto;">
+            <div class="card">
+              <div class="card-header">
+                <h2>Publish & Manage Dining Menu</h2>
+              </div>
+
+              <form onsubmit="submitSaveMenu(event)">
+                <div class="form-group">
+                  <label for="menu-mgmt-date">Select Menu Date</label>
+                  <input type="date" id="menu-mgmt-date" class="form-control no-icon" onchange="loadAdminMenu()" required style="max-width:240px;">
+                </div>
+
+                <div class="form-group">
+                  <label for="menu-lunch-items">☀️ Lunch Items (Comma separated)</label>
+                  <textarea id="menu-lunch-items" class="form-control no-icon" rows="3" placeholder="e.g. Paneer Butter Masala, Dal Tadka, Jeera Rice, Chapati, Salad" required></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label for="menu-lunch-desc">Lunch Chef Notes / Description (Optional)</label>
+                  <input type="text" id="menu-lunch-desc" class="form-control no-icon" placeholder="e.g. Mildly spiced, served with hot rotis.">
+                </div>
+
+                <hr style="margin:24px 0; border:0; border-top:1px solid var(--border-color);">
+
+                <div class="form-group">
+                  <label for="menu-dinner-items">🌙 Dinner Items (Comma separated)</label>
+                  <textarea id="menu-dinner-items" class="form-control no-icon" rows="3" placeholder="e.g. Mix Veg, Dal Makhani, Steamed Rice, Tandoori Roti, Halwa" required></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label for="menu-dinner-desc">Dinner Chef Notes / Description (Optional)</label>
+                  <input type="text" id="menu-dinner-desc" class="form-control no-icon" placeholder="e.g. Special weekend evening dessert included.">
+                </div>
+
+                <div class="form-group" style="margin:20px 0;">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="menu-published-toggle" checked style="width:18px; height:18px; accent-color:var(--primary);">
+                    <strong>Publish immediately to customer portal</strong>
+                  </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg">Save & Publish Menu</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. VIEW: MEAL POLL MANAGEMENT -->
+        <section id="view-poll-mgmt" class="view-section">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+              <div>
+                <h2>Meal Preference Polls</h2>
+                <p style="color:#64748b; font-size:13px;">Create democratic voting polls for Sunday specials, festival menus, and diet choices.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="Modal.open('create-poll-modal')">+ Create New Poll</button>
+            </div>
+          </div>
+
+          <div id="admin-polls-container">
+            <!-- Populated via loadAdminPolls() -->
+          </div>
+        </section>
+
+        <!-- 7. VIEW: QR CAMERA SCANNER -->
+        <section id="view-scanner" class="view-section">
+          <div class="scanner-wrapper">
+            <div class="card" style="margin-bottom:20px;">
+              <h2>Live Camera Meal Admission Scanner</h2>
+              <p style="color:#64748b; font-size:13px; margin-top:4px;">
+                Scan customer entry QR pass. Automatically checks in on first scan and checks out on second scan.
+              </p>
+            </div>
+
+            <!-- Scanner Controls -->
+            <div class="scanner-controls">
+              <select id="camera-select" class="scanner-camera-select">
+                <option value="">Default Camera</option>
+              </select>
+              <button id="start-scanner-btn" class="btn btn-primary" onclick="window.startCameraScanner()">
+                ▶ Start Camera
+              </button>
+              <button id="stop-scanner-btn" class="btn btn-danger" style="display:none;" onclick="window.stopCameraScanner()">
+                ⏹ Stop Camera
+              </button>
+            </div>
+
+            <!-- Viewport -->
+            <div class="scanner-viewport">
+              <div id="reader"></div>
+              <div id="scanner-overlay" class="scanner-overlay" style="display:none;">
+                <div class="scanner-laser"></div>
+              </div>
+            </div>
+
+            <!-- Scan Feedback Result Card -->
+            <div id="scan-result-card" class="scan-result-card"></div>
+
+            <!-- Manual Token Fallback Input -->
+            <div class="manual-token-box card">
+              <h4 style="font-size:14px; margin-bottom:8px;">Manual Token Entry (Development & Fallback)</h4>
+              <p style="font-size:12px; color:#64748b; margin-bottom:12px;">
+                If camera is unavailable or testing on desktop, paste or type the QR token string directly.
+              </p>
+              <form onsubmit="handleManualTokenSubmit(event)" style="display:flex; gap:10px;">
+                <input type="text" id="manual-token-input" class="form-control no-icon" placeholder="e.g. SMM-1-L-vK8s..." required>
+                <button type="submit" class="btn btn-outline" style="white-space:nowrap;">Validate Token</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. VIEW: ATTENDANCE MANAGEMENT -->
+        <section id="view-attendance" class="view-section">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:16px;">
+              <h2>Mess Attendance Records</h2>
+              <div style="display:flex; gap:10px;">
+                <button class="btn btn-outline btn-sm" onclick="exportAttendanceCSV()">📥 Export CSV</button>
+                <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print Report</button>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <input type="date" id="att-filter-date" class="form-control no-icon" onchange="loadAdminAttendance()" style="max-width:200px;">
+              <select id="att-filter-session" class="form-control no-icon" onchange="loadAdminAttendance()" style="max-width:180px;">
+                <option value="all">All Sessions</option>
+                <option value="lunch">Lunch Only</option>
+                <option value="dinner">Dinner Only</option>
+              </select>
+              <input type="text" id="att-search-input" class="form-control no-icon" placeholder="Search customer name or mobile..." oninput="loadAdminAttendance()" style="max-width:260px;">
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Customer Name</th>
+                    <th>Mobile</th>
+                    <th>Session</th>
+                    <th>Check-in Time</th>
+                    <th>Check-out Time</th>
+                    <th>Duration</th>
+                    <th>Pass Type</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-attendance-tbody">
+                  <tr><td colspan="8" style="text-align:center; padding:20px;">Loading attendance records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. VIEW: PAYMENT & INCOME REPORTS -->
+        <section id="view-reports" class="view-section">
+          <!-- Summary Cards -->
+          <div class="stats-grid">
+            <div class="stat-card stat-green">
+              <div class="stat-icon">💵</div>
+              <div class="stat-info">
+                <div id="rep-today-inc" class="stat-val">₹0</div>
+                <div class="stat-label">Today's Verified Income</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-blue">
+              <div class="stat-icon">📅</div>
+              <div class="stat-info">
+                <div id="rep-week-inc" class="stat-val">₹0</div>
+                <div class="stat-label">This Week's Income</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-green">
+              <div class="stat-icon">📈</div>
+              <div class="stat-info">
+                <div id="rep-month-inc" class="stat-val">₹0</div>
+                <div class="stat-label">This Month's Income</div>
+              </div>
+            </div>
+
+            <div class="stat-card stat-orange">
+              <div class="stat-icon">💎</div>
+              <div class="stat-info">
+                <div id="rep-total-inc" class="stat-val">₹0</div>
+                <div class="stat-label">Total Verified Revenue</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Method Breakdown & Actions -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:24px; margin-bottom:24px;">
+            <div class="card">
+              <div class="card-header">
+                <h3>Income by Payment Channel</h3>
+              </div>
+              <div id="rep-method-breakdown">Loading channels...</div>
+            </div>
+
+            <div class="card" style="display:flex; flex-direction:column; justify-content:center;">
+              <h3 style="margin-bottom:8px;">Export Audit Reports</h3>
+              <p style="color:#64748b; font-size:13px; margin-bottom:20px;">
+                Download complete financial reports in CSV format for accounting and auditing.
+              </p>
+              <div style="display:flex; gap:12px;">
+                <button class="btn btn-primary" onclick="exportFinancialCSV()">📥 Download Full Financial CSV</button>
+                <button class="btn btn-outline" onclick="window.print()">🖨️ Print Summary</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transactions Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3>All Financial Transactions</h3>
+              <div style="display:flex; gap:10px;">
+                <select id="pay-filter-status" class="form-control no-icon" onchange="loadAdminPayments()" style="width:auto; padding:4px 8px; font-size:13px;">
+                  <option value="all">All Statuses</option>
+                  <option value="successful">Successful</option>
+                  <option value="pending">Pending</option>
+                  <option value="refunded">Refunded</option>
+                </select>
+                <select id="pay-filter-method" class="form-control no-icon" onchange="loadAdminPayments()" style="width:auto; padding:4px 8px; font-size:13px;">
+                  <option value="all">All Methods</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Gateway">Gateway</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Payment ID</th>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Reference</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-payments-tbody">
+                  <tr><td colspan="7" style="text-align:center; padding:20px;">Loading transactions...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD CUSTOMER -->
+  <div id="add-customer-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Add Offline Customer</h3>
+        <button class="modal-close-btn" onclick="Modal.close('add-customer-modal')">×</button>
+      </div>
+      <form id="add-customer-form" onsubmit="submitAddCustomer(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="add-cust-name">Customer Full Name</label>
+            <input type="text" id="add-cust-name" class="form-control no-icon" required>
+          </div>
+          <div class="form-group">
+            <label for="add-cust-email">Email Address</label>
+            <input type="email" id="add-cust-email" class="form-control no-icon" required>
+          </div>
+          <div class="form-group">
+            <label for="add-cust-mobile">10-Digit Mobile Number</label>
+            <input type="tel" id="add-cust-mobile" class="form-control no-icon" pattern="[0-9]{10}" required>
+          </div>
+          <div class="form-group">
+            <label for="add-cust-room">Room / Hostel Block</label>
+            <input type="text" id="add-cust-room" class="form-control no-icon" placeholder="e.g. Block A, Room 102">
+          </div>
+          <div class="form-group">
+            <label for="add-cust-password">Initial Password (Default: SmartMess@123)</label>
+            <input type="password" id="add-cust-password" class="form-control no-icon" placeholder="SmartMess@123">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="Modal.close('add-customer-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Customer Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECORD OFFLINE MEMBERSHIP -->
+  <div id="record-offline-mem-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Record Offline Membership Payment</h3>
+        <button class="modal-close-btn" onclick="Modal.close('record-offline-mem-modal')">×</button>
+      </div>
+      <form onsubmit="submitRecordOfflineMembership(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="offline-mem-cust-select">Select Customer</label>
+            <select id="offline-mem-cust-select" class="form-control no-icon" required></select>
+          </div>
+          <div class="form-group">
+            <label for="offline-mem-plan-select">Select Membership Plan</label>
+            <select id="offline-mem-plan-select" class="form-control no-icon" required></select>
+          </div>
+          <div class="form-group">
+            <label for="offline-mem-method">Payment Mode</label>
+            <select id="offline-mem-method" class="form-control no-icon">
+              <option value="Cash">Cash at Counter</option>
+              <option value="UPI">UPI Payment</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="offline-mem-start-date">Membership Start Date</label>
+            <input type="date" id="offline-mem-start-date" class="form-control no-icon" required>
+          </div>
+          <div class="form-group">
+            <label for="offline-mem-txn-ref">Transaction Reference / Receipt No.</label>
+            <input type="text" id="offline-mem-txn-ref" class="form-control no-icon" placeholder="e.g. CASH-REC-01">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="Modal.close('record-offline-mem-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Activate Membership</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECORD OFFLINE GUEST MEAL -->
+  <div id="record-guest-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Record Offline Guest Meal</h3>
+        <button class="modal-close-btn" onclick="Modal.close('record-guest-modal')">×</button>
+      </div>
+      <form id="record-guest-form" onsubmit="submitRecordOfflineGuest(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="offline-guest-name">Guest Full Name</label>
+            <input type="text" id="offline-guest-name" class="form-control no-icon" required>
+          </div>
+          <div class="form-group">
+            <label for="offline-guest-mobile">Guest Mobile Number</label>
+            <input type="tel" id="offline-guest-mobile" class="form-control no-icon" pattern="[0-9]{10}" required>
+          </div>
+          <div class="form-group">
+            <label for="offline-guest-session">Meal Session</label>
+            <select id="offline-guest-session" class="form-control no-icon">
+              <option value="lunch">Lunch Service (₹80)</option>
+              <option value="dinner">Dinner Service (₹80)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="offline-guest-date">Meal Date</label>
+            <input type="date" id="offline-guest-date" class="form-control no-icon">
+          </div>
+          <div class="form-group">
+            <label for="offline-guest-method">Payment Mode</label>
+            <select id="offline-guest-method" class="form-control no-icon">
+              <option value="Cash">Cash Collected (₹80)</option>
+              <option value="UPI">UPI Scanned (₹80)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="Modal.close('record-guest-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Guest Admission</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURE MONTHLY PRICE -->
+  <div id="config-price-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Configure Monthly Membership Price</h3>
+        <button class="modal-close-btn" onclick="Modal.close('config-price-modal')">×</button>
+      </div>
+      <form onsubmit="submitConfigureMonthlyPrice(event)">
+        <div class="modal-body">
+          <p style="color:#64748b; font-size:13px; margin-bottom:16px;">
+            Set the configurable base monthly price for students and members.
+          </p>
+          <div class="form-group">
+            <label for="config-monthly-price-input">Monthly Fee (₹ INR)</label>
+            <input type="number" id="config-monthly-price-input" class="form-control no-icon" min="100" step="50" value="2000" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="Modal.close('config-price-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Price</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE POLL -->
+  <div id="create-poll-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Create New Meal Poll</h3>
+        <button class="modal-close-btn" onclick="Modal.close('create-poll-modal')">×</button>
+      </div>
+      <form id="create-poll-form" onsubmit="submitCreatePoll(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="poll-title">Poll Question / Title</label>
+            <input type="text" id="poll-title" class="form-control no-icon" placeholder="e.g. Sunday Special Menu Choice" required>
+          </div>
+          <div class="form-group">
+            <label for="poll-desc">Description / Instructions</label>
+            <input type="text" id="poll-desc" class="form-control no-icon" placeholder="e.g. Vote before Friday 10 PM. Majority choice will be cooked.">
+          </div>
+          <div class="form-group">
+            <label for="poll-opt-1">Option 1</label>
+            <input type="text" id="poll-opt-1" class="form-control no-icon" placeholder="e.g. Paneer Tikka + Biryani" required>
+          </div>
+          <div class="form-group">
+            <label for="poll-opt-2">Option 2</label>
+            <input type="text" id="poll-opt-2" class="form-control no-icon" placeholder="e.g. South Indian Dosa Feast" required>
+          </div>
+          <div class="form-group">
+            <label for="poll-opt-3">Option 3 (Optional)</label>
+            <input type="text" id="poll-opt-3" class="form-control no-icon" placeholder="e.g. Regular Healthy Meal">
+          </div>
+          <div class="form-group">
+            <label for="poll-default-choice">Default Meal Choice (If zero votes received)</label>
+            <input type="text" id="poll-default-choice" class="form-control no-icon" value="Normal Meal">
+          </div>
+          <div class="form-group">
+            <label for="poll-duration">Duration (Days)</label>
+            <input type="number" id="poll-duration" class="form-control no-icon" min="1" max="14" value="3">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="Modal.close('create-poll-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish Poll</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REJECT PAYMENT -->
+  <div id="reject-payment-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="color:#ef4444;">Reject Payment Verification</h3>
+        <button class="modal-close-btn" onclick="Modal.close('reject-payment-modal')">×</button>
+      </div>
+      <form id="reject-payment-form" onsubmit="submitRejectPayment(event)">
+        <div class="modal-body">
+          <input type="hidden" id="reject-payment-id">
+          <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:14px; margin-bottom:16px;">
+            <div style="font-weight:700; color:#991b1b; font-size:14px;" id="reject-modal-cust-name">Customer Name</div>
+            <div style="font-size:13px; color:#b91c1c; margin-top:2px;" id="reject-modal-details">Amount: ₹0.00 | Ref: -</div>
+          </div>
+          <div class="form-group">
+            <label for="reject-payment-reason">Reason for Rejection *</label>
+            <textarea id="reject-payment-reason" class="form-control no-icon" rows="3" placeholder="e.g. UTR reference not found in PhonePe statement, invalid amount..." required></textarea>
+            <small style="color:#64748b; font-size:12px; margin-top:4px; display:block;">
+              This reason will be recorded and displayed to the customer with an alert.
+            </small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="Modal.close('reject-payment-modal')">Cancel</button>
+          <button type="submit" class="btn btn-danger">Confirm Rejection</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/admin.js"></script>
+  <script src="/static/js/scanner.js"></script>
+</body>
+</html>
